@@ -3,16 +3,30 @@ import type { Res } from "./types";
 
 const BASE_URL = "http://95.40.34.158:51012/service/api";
 
+/** Lazy-load Tauri HTTP plugin fetch at call time (avoids SSR + module init timing issues) */
+async function getHttpFetch(): Promise<typeof globalThis.fetch> {
+  if (typeof window !== "undefined") {
+    try {
+      const { fetch: tauriFetch } = await import("@tauri-apps/plugin-http");
+      return tauriFetch;
+    } catch {
+      return globalThis.fetch;
+    }
+  }
+  return globalThis.fetch;
+}
+
 export async function api<T>(
   path: string,
   options?: RequestInit,
 ): Promise<Res<T>> {
+  const httpFetch = await getHttpFetch();
   const token = await getToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await httpFetch(`${BASE_URL}${path}`, {
     ...options,
     headers: { ...headers, ...(options?.headers as Record<string, string>) },
   });
