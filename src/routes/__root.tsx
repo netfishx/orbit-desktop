@@ -6,6 +6,7 @@ import {
   Scripts,
   createRootRoute,
 } from "@tanstack/react-router";
+import { Sidebar } from "../components/sidebar";
 import appCss from "../styles.css?url";
 
 function RootComponent() {
@@ -15,7 +16,12 @@ function RootComponent() {
         <HeadContent />
       </head>
       <body className="antialiased">
-        <Outlet />
+        <div className="flex h-screen bg-black text-white">
+          <Sidebar />
+          <main className="flex-1 overflow-auto">
+            <Outlet />
+          </main>
+        </div>
         <Scripts />
       </body>
     </html>
