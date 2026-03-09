@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { apiPost } from "../lib/api";
-import { setToken } from "../lib/auth";
+import { setToken, setUser } from "../lib/auth";
 import type { LoginResponse } from "../lib/types";
 
 function LoginPage() {
@@ -22,8 +22,12 @@ function LoginPage() {
         password,
       });
 
-      if (res.code === 200 && res.data) {
+      if (res.code === 0 && res.data) {
         await setToken(res.data.token, res.data.expiresAt);
+        await setUser({
+          name: res.data.customerInfo.name,
+          avatarUrl: res.data.customerInfo.avatarUrl,
+        });
         navigate({ to: "/" });
       } else {
         setError(res.msg || "登录失败，请重试");
