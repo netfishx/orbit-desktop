@@ -5,11 +5,31 @@ import {
   Outlet,
   Scripts,
   createRootRoute,
+  redirect,
+  useRouterState,
 } from "@tanstack/react-router";
 import { Sidebar } from "../components/sidebar";
+import { getToken } from "../lib/auth";
 import appCss from "../styles.css?url";
 
 function RootComponent() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isLoginPage = pathname === "/login";
+
+  if (isLoginPage) {
+    return (
+      <html lang="zh-CN">
+        <head>
+          <HeadContent />
+        </head>
+        <body className="antialiased bg-black text-white">
+          <Outlet />
+          <Scripts />
+        </body>
+      </html>
+    );
+  }
+
   return (
     <html lang="zh-CN">
       <head>
@@ -37,5 +57,17 @@ export const Route = createRootRoute({
     ],
     links: [{ rel: "stylesheet", href: appCss }],
   }),
+  beforeLoad: async ({ location }) => {
+    // Skip auth check during SSR prerender (no localStorage/Tauri on server)
+    if (typeof window === "undefined") return;
+
+    const token = await getToken();
+    if (!token && location.pathname !== "/login") {
+      throw redirect({ to: "/login" });
+    }
+    if (token && location.pathname === "/login") {
+      throw redirect({ to: "/" });
+    }
+  },
   component: RootComponent,
 });
